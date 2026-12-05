@@ -663,9 +663,13 @@ public class ChatServiceImpl implements ChatService {
 
         if (request.getLastMessageId() != null) {
             log.info("이전 메시지부터 조회. 채팅방 ID: {}, 마지막 메시지 ID: {}", request.getChatRoomId(), request.getLastMessageId());
+            Long cursorTimestamp = chatMessageRepository.findCursorTimestamp(
+                            request.getLastMessageId(), request.getChatRoomId(), request.getUserId())
+                    .orElseThrow(() -> new ChatException(ErrorCode.CHAT_MESSAGE_RETRIEVE_FAILED));
             chatMessages = chatMessageRepository.findPriorMessages(
                     request.getChatRoomId(),
                     request.getUserId(),
+                    cursorTimestamp,
                     request.getLastMessageId(),
                     pageable
             );
