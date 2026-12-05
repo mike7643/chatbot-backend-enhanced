@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MySQLContainer;
@@ -39,6 +40,7 @@ class ChatMessageRepositoryMySqlTest {
 
     @Autowired private ChatMessageRepository chatMessageRepository;
     @Autowired private ChatRoomRepository chatRoomRepository;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
     @Test
     void 저장_순서와_시간_순서가_어긋나도_커서보다_이전_시간의_메시지만_조회한다() {
@@ -117,6 +119,20 @@ class ChatMessageRepositoryMySqlTest {
         assertThat(chatMessageRepository.findCursorTimestamp(cursor.getId(), room.getChatRoomId(), 10L)).contains(500L);
         assertThat(chatMessageRepository.findCursorTimestamp(cursor.getId(), otherRoom.getChatRoomId(), 10L)).isEmpty();
         assertThat(chatMessageRepository.findCursorTimestamp(cursor.getId(), room.getChatRoomId(), 11L)).isEmpty();
+    }
+
+    @Test
+    void 조회_조건과_정렬에_맞는_복합_인덱스가_생성된다() {
+        List<String> columns = jdbcTemplate.queryForList("""
+                SELECT column_name
+                FROM information_schema.statistics
+                WHERE table_schema = DATABASE()
+                  AND table_name = 'chat_message'
+                  AND index_name = 'idx_chat_message_room_user_timestamp_id'
+                ORDER BY seq_in_index
+                """, String.class);
+
+        assertThat(columns).containsExactly("chat_room_id", "user_id", "timestamp", "id");
     }
 
     private ChatRoom newRoom(long userId) {
