@@ -6,6 +6,10 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
+@Table(indexes = @Index(
+        name = "idx_chat_message_room_user_timestamp_id",
+        columnList = "chat_room_id, user_id, timestamp, id"
+))
 @Data
 @Getter @Setter
 @Builder
